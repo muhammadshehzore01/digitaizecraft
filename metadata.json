@@ -1,0 +1,6 @@
+{
+  "name": "Embroidery Digitizing Django Backend",
+  "description": "Production-ready Django 5.x REST backend for Embroidery Digitizing & Vector Design service with PostgreSQL, Redis, Docker, and dynamic PageContent engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

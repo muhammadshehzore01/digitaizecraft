@@ -1,0 +1,26 @@
+# Django & Core Dependencies
+Django>=5.0.0,<5.2.0
+djangorestframework>=3.15.0,<3.16.0
+django-cors-headers>=4.3.1,<4.4.0
+django-filter>=24.1,<25.0
+
+# Database & Driver
+psycopg2-binary>=2.9.9,<3.0.0
+
+# Cache & Redis
+redis>=5.0.1,<6.0.0
+django-redis>=5.4.0,<6.0.0
+
+# ASGI / Production Web Servers
+daphne>=4.1.0,<5.0.0
+gunicorn>=21.2.0,<22.0.0
+uvicorn[standard]>=0.28.0,<0.29.0
+
+# Image Handling
+Pillow>=10.2.0,<11.0.0
+
+# Environment Configuration
+python-dotenv>=1.0.1,<2.0.0
+
+# Code Utility & Formatting
+whitenoise>=6.6.0,<7.0.0
