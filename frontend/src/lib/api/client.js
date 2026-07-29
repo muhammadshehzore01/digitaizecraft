@@ -1,3 +1,4 @@
+// D:\digitaizecraft\frontend\src\lib\api\client.js
 /**
  * Centralized API Client for Django REST API Integration
  */

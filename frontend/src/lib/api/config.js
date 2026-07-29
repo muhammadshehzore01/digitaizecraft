@@ -1,4 +1,5 @@
 // D:\digitaizecraft\frontend\src\lib\api\config.js
+
 const isServer = typeof window === "undefined";
 
 /**
@@ -7,7 +8,7 @@ const isServer = typeof window === "undefined";
 
 const INTERNAL_API_URL =
   process.env.INTERNAL_API_URL ||
-  "http://digitizecraft_backend:8000/api";
+  "http://backend:8000/api";
 
 
 const PUBLIC_API_URL =
