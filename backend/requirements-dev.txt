@@ -1,0 +1,18 @@
+-r requirements.txt
+
+# Formatting
+black
+isort
+
+# Linting
+flake8
+
+# Testing
+pytest
+pytest-django
+
+# Interactive Shell
+ipython
+
+# Debug Toolbar
+django-debug-toolbar

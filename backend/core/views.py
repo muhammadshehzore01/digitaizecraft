@@ -1,59 +1,107 @@
+# D:\digitaizecraft\backend\core\views.py
+
 """
-Core System Views and Health Metrics Endpoint.
-Uses function-based views (FBVs) with explicit permissions and caching directives.
+Core System Views.
+
+Provides health check endpoint used by:
+- Docker Healthcheck
+- Reverse Proxy
+- Load Balancer
+- Monitoring Systems
 """
 
+import logging
 import time
-from django.db import connection
+
 from django.core.cache import cache
+from django.db import connection
+from django.utils import timezone
+
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework import status
 
-@api_view(['GET'])
+logger = logging.getLogger(__name__)
+
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
-def health_check_view(request):
+def health_check(request):
     """
-    Healthcheck endpoint invoked by Docker healthcheck and load balancers.
-    Verifies operational integrity of PostgreSQL database and Redis cache connection.
+    System health check endpoint.
 
-    HTTP GET /api/v1/health/
-    Returns status: 200 OK when all infrastructure services are healthy.
+    Verifies:
+    - Django Application
+    - PostgreSQL Database
+    - Redis Cache
+
+    Endpoint:
+        GET /api/health/
     """
-    start_time = time.time()
-    db_status = "unhealthy"
-    redis_status = "unhealthy"
 
-    # Check PostgreSQL Database Connectivity
+    start_time = time.perf_counter()
+
+    db_status = "healthy"
+    redis_status = "healthy"
+
     try:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT 1;")
-            row = cursor.fetchone()
-            if row and row[0] == 1:
-                db_status = "healthy"
-    except Exception as exc:
-        db_status = f"error: {str(exc)}"
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
 
-    # Check Redis Cache Connectivity
+    except Exception:
+        db_status = "unhealthy"
+        logger.exception(
+            "Database health check failed."
+        )
+
     try:
-        cache.set("health_ping", "pong", timeout=5)
-        if cache.get("health_ping") == "pong":
-            redis_status = "healthy"
-    except Exception as exc:
-        redis_status = f"error: {str(exc)}"
+        cache_key = "system_health_check"
 
-    is_healthy = (db_status == "healthy") and (redis_status == "healthy")
-    http_status = status.HTTP_200_OK if is_healthy else status.HTTP_503_SERVICE_UNAVAILABLE
+        cache.set(
+            cache_key,
+            "ok",
+            timeout=5
+        )
 
-    return Response({
-        "status": "online" if is_healthy else "degraded",
-        "timestamp": time.time(),
-        "latency_ms": round((time.time() - start_time) * 1000, 2),
-        "checks": {
-            "database": db_status,
-            "cache_redis": redis_status,
+        if cache.get(cache_key) != "ok":
+            redis_status = "unhealthy"
+
+    except Exception:
+        redis_status = "unhealthy"
+        logger.exception(
+            "Redis health check failed."
+        )
+
+    is_healthy = (
+        db_status == "healthy"
+        and redis_status == "healthy"
+    )
+
+    response_status = (
+        status.HTTP_200_OK
+        if is_healthy
+        else status.HTTP_503_SERVICE_UNAVAILABLE
+    )
+
+    latency_ms = round(
+        (time.perf_counter() - start_time) * 1000,
+        2
+    )
+
+    return Response(
+        {
+            "success": is_healthy,
+            "status": "healthy" if is_healthy else "unhealthy",
+            "timestamp": timezone.now().isoformat(),
+            "latency_ms": latency_ms,
+            "checks": {
+                "database": db_status,
+                "redis": redis_status,
+            },
+            "service": "Embroidery Digitizing & Vector Design API",
+            "architecture": "Django 5.x + DRF + PostgreSQL + Redis",
         },
-        "service": "Embroidery Digitizing & Vector Design REST API v1.0",
-        "architecture": "Django 5.x + DRF + PostgreSQL + Redis"
-    }, status=http_status)
+        status=response_status,
+    )

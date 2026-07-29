@@ -1,32 +1,69 @@
 #!/bin/sh
+
 set -e
 
-# ==============================================================================
-# CONTAINER STARTUP ENTRYPOINT SCRIPT
-# Startup sequence: Wait for DB -> Apply Migrations -> Collect Static -> Server
-# ==============================================================================
+echo "========================================"
+echo "Starting Embroidery Backend..."
+echo "========================================"
 
-echo ">>> [Entrypoint] Starting Embroidery Digitizing Backend Container..."
+# ------------------------------------------------------------------------------
+# Wait for PostgreSQL
+# ------------------------------------------------------------------------------
+echo "Waiting for PostgreSQL..."
 
-# Step 1: Wait for PostgreSQL database to be reachable
-echo ">>> [Entrypoint] Waiting for PostgreSQL database connection at $POSTGRES_HOST:$POSTGRES_PORT..."
-while ! nc -z $POSTGRES_HOST $POSTGRES_PORT; do
-  sleep 1
+until nc -z "$POSTGRES_HOST" "$POSTGRES_PORT"; do
+    sleep 1
 done
-echo ">>> [Entrypoint] PostgreSQL Database is ready!"
 
-# Step 2: Apply Django Database Migrations
-echo ">>> [Entrypoint] Applying database migrations..."
+echo "PostgreSQL is ready."
+
+# ------------------------------------------------------------------------------
+# Wait for Redis (optional)
+# ------------------------------------------------------------------------------
+echo "Waiting for Redis..."
+
+until nc -z redis 6379; do
+    sleep 1
+done
+
+echo "Redis is ready."
+
+# ------------------------------------------------------------------------------
+# Django Management Commands
+# ------------------------------------------------------------------------------
+echo "Applying database migrations..."
 python manage.py migrate --noinput
 
-# Step 3: Collect Static Files
-echo ">>> [Entrypoint] Collecting static files..."
-python manage.py collectstatic --noinput --clear
+echo "Collecting static files..."
+python manage.py collectstatic --noinput
 
-# Step 4: Seed Initial Core Data if DB is empty
-echo ">>> [Entrypoint] Verifying database seeding..."
-python manage.py seed_data || true
+# ------------------------------------------------------------------------------
+# Seed Initial Data (Optional)
+# ------------------------------------------------------------------------------
+if [ "$RUN_SEED" = "True" ]; then
+    if python manage.py help | grep -q "seed_data"; then
+        echo "Running seed_data..."
+        python manage.py seed_data
+    fi
+fi
 
-# Step 5: Start Production Web Server (Daphne ASGI server for modern async capability)
-echo ">>> [Entrypoint] Launching Daphne ASGI Production Server on port 8000..."
-exec daphne -b 0.0.0.0 -p 8000 config.asgi:application
+# ------------------------------------------------------------------------------
+# Development vs Production
+# ------------------------------------------------------------------------------
+if [ "$DEBUG" = "True" ]; then
+    echo "========================================"
+    echo "Running Development Server"
+    echo "========================================"
+
+    exec python manage.py runserver 0.0.0.0:8000
+
+else
+    echo "========================================"
+    echo "Running Daphne ASGI Server"
+    echo "========================================"
+
+    exec daphne \
+        -b 0.0.0.0 \
+        -p 8000 \
+        config.asgi:application
+fi

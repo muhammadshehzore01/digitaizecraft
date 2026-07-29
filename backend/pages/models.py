@@ -1,100 +1,173 @@
+# D:\digitaizecraft\backend\pages\models.py
 """
-PageContent Model for Dynamic Programmatic SEO Engine.
-Powers full landing page composition including H1 titles, Hero subheadings,
-dynamic component sections JSON, cross-linking matrices, and JSON-LD structured schemas.
+Page Content Model.
+
+Central content engine powering:
+- Homepage
+- Service Pages
+- Location Pages
+- Service + Location Landing Pages
+- Pricing Pages
+- Portfolio Pages
+- Blog Listing Pages
+
+Designed for scalable Programmatic SEO.
 """
 
 from django.db import models
-from core.models import SEOBaseModel
 
-PAGE_TYPE_CHOICES = (
-    ('home', 'Homepage'),
-    ('service', 'Service Category Page'),
-    ('location_service', 'Location + Service Targeted Landing Page'),
-    ('pricing', 'Pricing Table Page'),
-    ('portfolio', 'Portfolio Gallery Page'),
-    ('blog_list', 'Blog Listing Hub'),
+from core.models import (
+    SEOBaseModel,
+    SlugBaseModel,
 )
 
-class PageContent(SEOBaseModel):
+
+PAGE_TYPE_CHOICES = (
+    ("home", "Homepage"),
+    ("service", "Service"),
+    ("location", "Location"),
+    ("location_service", "Location + Service"),
+    ("pricing", "Pricing"),
+    ("portfolio", "Portfolio"),
+    ("blog", "Blog Listing"),
+)
+
+
+class PageContent(SEOBaseModel, SlugBaseModel):
     """
-    Central entity for dynamic component-driven pages.
-    Enables zero-code dynamic creation of high-ranking landing pages (e.g. 'austin-tx/embroidery-digitizing').
+    Dynamic page builder used by the frontend.
     """
+
+    title = models.CharField(
+        max_length=255,
+        verbose_name="Internal Title",
+        help_text="Used inside the Django admin.",
+    )
+
     page_type = models.CharField(
         max_length=30,
         choices=PAGE_TYPE_CHOICES,
-        default='service',
+        default="service",
         db_index=True,
-        verbose_name="Page Type",
-        help_text="Archetype of the page layout engine."
     )
+
     service = models.ForeignKey(
-        'services.Service',
+        "services.Service",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='page_contents',
-        verbose_name="Associated Service",
-        help_text="Service object associated if page_type is 'service' or 'location_service'."
+        related_name="pages",
     )
+
     location = models.ForeignKey(
-        'locations.Location',
+        "locations.Location",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='page_contents',
-        verbose_name="Associated Location",
-        help_text="Location object associated if page_type is 'location_service'."
+        related_name="pages",
     )
-    slug = models.SlugField(
-        max_length=255,
-        unique=True,
-        db_index=True,
-        verbose_name="URL Slug",
-        help_text="Unique URL path (e.g., 'austin-tx-embroidery-digitizing' or 'pricing')."
-    )
+
     h1 = models.CharField(
         max_length=255,
-        verbose_name="Primary H1 Heading",
-        help_text="Main page title displayed in top hero section (e.g., 'Top Embroidery Digitizing Service in Austin, TX')."
     )
-    hero_subtitle = models.TextField(
-        verbose_name="Hero Subtitle / Tagline",
-        help_text="Sub-headline expanding on value proposition and turnaround speed."
+
+    hero_subtitle = models.TextField()
+
+    excerpt = models.TextField(
+        blank=True,
+        help_text="Short summary for cards and previews.",
     )
+
+    hero_image = models.ImageField(
+        upload_to="pages/hero/",
+        blank=True,
+        null=True,
+    )
+
+    banner_image = models.ImageField(
+        upload_to="pages/banner/",
+        blank=True,
+        null=True,
+    )
+
+    template_name = models.CharField(
+        max_length=100,
+        default="default",
+        help_text="Frontend template identifier.",
+    )
+
     sections = models.JSONField(
         default=list,
         blank=True,
-        verbose_name="Dynamic UI Sections (JSON)",
-        help_text="Structured JSON array defining visual components (hero, features, process_steps, pricing, faq, testimonials)."
+        help_text="Dynamic page builder sections.",
     )
+
     related_links = models.JSONField(
         default=list,
         blank=True,
-        verbose_name="Related Internal Links (JSON)",
-        help_text="JSON array of internal links for programmatic SEO interlinking matrix."
     )
-    schema_json = models.JSONField(
-        default=dict,
-        blank=True,
-        verbose_name="JSON-LD Schema Markup",
-        help_text="Structured schema.org JSON-LD object for rich snippet Google search results."
+
+    display_order = models.PositiveIntegerField(
+        default=0,
+        db_index=True,
     )
+
+    is_featured = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
+
     is_active = models.BooleanField(
         default=True,
         db_index=True,
-        verbose_name="Is Active?",
-        help_text="Controls if page is published and accessible via API."
     )
 
     class Meta:
-        verbose_name = "Page Content & SEO Landing Page"
-        verbose_name_plural = "Page Contents & SEO Landing Pages"
-        ordering = ['-updated_at']
-        unique_together = ['service', 'location']
+        verbose_name = "Page Content"
+        verbose_name_plural = "Page Contents"
+
+        ordering = [
+            "display_order",
+            "-updated_at",
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["service", "location"],
+                name="unique_service_location_page",
+            )
+        ]
+
+        indexes = [
+            models.Index(fields=["slug"]),
+            models.Index(fields=["page_type"]),
+            models.Index(fields=["is_active"]),
+            models.Index(fields=["is_featured"]),
+            models.Index(fields=["display_order"]),
+        ]
+
+    def save(self, *args, **kwargs):
+
+        if not self.meta_title:
+            self.meta_title = self.h1
+
+        if not self.og_title:
+            self.og_title = self.meta_title
+
+        if not self.meta_description:
+            self.meta_description = self.hero_subtitle[:160]
+
+        if not self.og_description:
+            self.og_description = self.meta_description
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
+
         if self.location and self.service:
-            return f"[{self.get_page_type_display()}] {self.service.name} in {self.location.city}, {self.location.state}"
-        return f"[{self.get_page_type_display()}] {self.h1}"
+            return (
+                f"{self.service.name} - "
+                f"{self.location.city}, {self.location.state}"
+            )
+
+        return self.title

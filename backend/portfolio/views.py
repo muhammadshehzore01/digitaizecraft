@@ -1,72 +1,124 @@
+# D:\digitaizecraft\backend\portfolio\views.py
+
 """
-Function-Based Views (FBVs) for Portfolio Showcase API.
+Function-Based Views for Portfolio Showcase API.
 """
 
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404
+
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework import status
 
 from .models import PortfolioItem
-from .serializers import PortfolioItemSerializer
+from .serializers import PortfolioListSerializer, PortfolioDetailSerializer
 
-CACHE_TTL = 60 * 20  # 20 Minutes Cache TTL
+CACHE_TTL = 60 * 20
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def portfolio_list_view(request):
     """
-    List portfolio gallery items with optional category filtering.
+    List portfolio items.
+    Supports ?category= and ?featured=true
 
-    HTTP GET /api/v1/portfolio/?category=puff_3d
+    GET /api/portfolio/
     """
-    category = request.GET.get('category', '').strip()
-    featured_only = request.GET.get('featured', '').strip().lower() in ('true', '1')
+
+    category = request.GET.get("category", "").strip()
+    featured_only = request.GET.get("featured", "").strip().lower() in ("true", "1")
 
     cache_key = f"portfolio_list_{category}_{featured_only}"
-    cached_data = cache.get(cache_key)
-    if cached_data:
-        return Response({"success": True, "cached": True, "data": cached_data})
 
-    queryset = PortfolioItem.objects.all()
+    cached_data = cache.get(cache_key)
+
+    if cached_data:
+        return Response({
+            "success": True,
+            "cached": True,
+            "count": len(cached_data),
+            "data": cached_data,
+        })
+
+    queryset = PortfolioItem.objects.filter(
+        is_active=True
+    ).order_by(
+        "-is_featured",
+        "-created_at"
+    )
 
     if category:
-        queryset = queryset.filter(category=category)
+        queryset = queryset.filter(
+            category=category
+        )
+
     if featured_only:
-        queryset = queryset.filter(is_featured=True)
+        queryset = queryset.filter(
+            is_featured=True
+        )
 
-    serializer = PortfolioItemSerializer(queryset, many=True)
-    serialized_data = serializer.data
+    serializer = PortfolioListSerializer(
+        queryset,
+        many=True
+    )
 
-    cache.set(cache_key, serialized_data, CACHE_TTL)
+    data = serializer.data
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL
+    )
 
     return Response({
         "success": True,
-        "count": len(serialized_data),
-        "data": serialized_data
+        "cached": False,
+        "count": len(data),
+        "data": data,
     }, status=status.HTTP_200_OK)
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def portfolio_detail_view(request, slug):
     """
-    Retrieve single portfolio item details by slug.
+    Retrieve single portfolio item by slug.
 
-    HTTP GET /api/v1/portfolio/<slug>/
+    GET /api/portfolio/<slug>/
     """
+
     cache_key = f"portfolio_detail_{slug}"
+
     cached_data = cache.get(cache_key)
+
     if cached_data:
-        return Response({"success": True, "cached": True, "data": cached_data})
+        return Response({
+            "success": True,
+            "cached": True,
+            "data": cached_data,
+        })
 
-    item = get_object_or_404(PortfolioItem, slug=slug)
-    serializer = PortfolioItemSerializer(item)
-    serialized_data = serializer.data
+    item = get_object_or_404(
+        PortfolioItem,
+        slug=slug,
+        is_active=True
+    )
 
-    cache.set(cache_key, serialized_data, CACHE_TTL)
+    serializer = PortfolioDetailSerializer(item)
 
-    return Response({"success": True, "data": serialized_data}, status=status.HTTP_200_OK)
+    data = serializer.data
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL
+    )
+
+    return Response({
+        "success": True,
+        "cached": False,
+        "data": data,
+    }, status=status.HTTP_200_OK)

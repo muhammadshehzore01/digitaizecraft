@@ -1,31 +1,87 @@
+# D:\digitaizecraft\backend\core\admin.py
 from django.contrib import admin
 from .models import KeywordSuggestion
+
 
 @admin.register(KeywordSuggestion)
 class KeywordSuggestionAdmin(admin.ModelAdmin):
     """
-    Powerful Django Admin configuration for SEO Keyword Suggestions.
-    Allows easy filtering, searching, and relation mapping.
+    Django Admin configuration for SEO keyword suggestions.
     """
+
     list_display = (
-        'keyword',
-        'search_volume',
-        'difficulty',
-        'related_service',
-        'related_location',
-        'updated_at'
+        "keyword",
+        "search_volume",
+        "difficulty",
+        "related_service",
+        "related_location",
+        "created_at",
+        "updated_at",
     )
+
     list_filter = (
-        'difficulty',
-        'related_service',
-        'related_location',
-        'created_at'
+        "related_service",
+        "related_location",
+        "difficulty",
+        "created_at",
     )
+
     search_fields = (
-        'keyword',
-        'related_service__name',
-        'related_location__city'
+        "keyword",
+        "related_service__name",
+        "related_location__city",
+        "related_location__state",
     )
-    ordering = ('-search_volume', 'difficulty')
+
+    autocomplete_fields = (
+        "related_service",
+        "related_location",
+    )
+
+    ordering = (
+        "-search_volume",
+        "difficulty",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
     list_per_page = 25
-    autocomplete_fields = ['related_service', 'related_location']
+
+    date_hierarchy = "created_at"
+
+    save_on_top = True
+
+    fieldsets = (
+        (
+            "Keyword Information",
+            {
+                "fields": (
+                    "keyword",
+                    "search_volume",
+                    "difficulty",
+                )
+            },
+        ),
+        (
+            "Relationships",
+            {
+                "fields": (
+                    "related_service",
+                    "related_location",
+                )
+            },
+        ),
+        (
+            "Audit Information",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "created_at",
+                    "updated_at",
+                ),
+            },
+        ),
+    )

@@ -1,46 +1,155 @@
+# D:\digitaizecraft\backend\blogs\admin.py
 from django.contrib import admin
+
 from .models import BlogPost
+
 
 @admin.register(BlogPost)
 class BlogPostAdmin(admin.ModelAdmin):
     """
-    Admin layout for blog management with filter, search, and M2M horizontal filter widgets.
+    Admin configuration for Blog Articles.
     """
+
     list_display = (
-        'title',
-        'author',
-        'is_published',
-        'published_at',
-        'updated_at'
+        "title",
+        "author",
+        "reading_time",
+        "views",
+        "is_featured",
+        "is_published",
+        "published_at",
     )
-    list_filter = ('is_published', 'published_at', 'related_services')
-    search_fields = ('title', 'content', 'excerpt', 'focus_keywords')
-    prepopulated_fields = {'slug': ('title',)}
-    filter_horizontal = ('related_services', 'related_locations', 'related_keywords')
-    list_editable = ('is_published',)
-    ordering = ('-published_at',)
+
+    list_display_links = (
+        "title",
+    )
+
+    list_editable = (
+        "is_featured",
+        "is_published",
+    )
+
+    list_filter = (
+        "is_featured",
+        "is_published",
+        "published_at",
+        "related_services",
+        "related_locations",
+    )
+
+    search_fields = (
+        "title",
+        "excerpt",
+        "content",
+        "meta_title",
+        "meta_description",
+        "focus_keywords",
+        "author",
+    )
+
+    ordering = (
+        "display_order",
+        "-published_at",
+    )
+
+    prepopulated_fields = {
+        "slug": ("title",)
+    }
+
+    filter_horizontal = (
+        "related_services",
+        "related_locations",
+        "related_keywords",
+    )
+
+    readonly_fields = (
+        "views",
+        "created_at",
+        "updated_at",
+    )
+
+    save_on_top = True
+
+    list_per_page = 25
 
     fieldsets = (
-        ('Article Header', {
-            'fields': (
-                'title',
-                'slug',
-                'author',
-                'is_published',
-                'published_at',
-                'featured_image',
-                'excerpt'
-            )
-        }),
-        ('Main Body Content', {
-            'fields': ('content',)
-        }),
-        ('SEO Cross-Linking Associations (M2M)', {
-            'fields': ('related_services', 'related_locations', 'related_keywords'),
-            'description': 'Select related services and locations to generate automated internal cross-linking widgets.'
-        }),
-        ('SEO Metadata Tags', {
-            'classes': ('collapse',),
-            'fields': ('meta_title', 'meta_description', 'focus_keywords')
-        }),
+
+        (
+            "Article",
+            {
+                "fields": (
+                    "title",
+                    "slug",
+                    "author",
+                    "featured_image",
+                    "excerpt",
+                    "content",
+                ),
+            },
+        ),
+
+        (
+            "Publishing",
+            {
+                "fields": (
+                    "published_at",
+                    "reading_time",
+                    "display_order",
+                    "views",
+                    "is_featured",
+                    "is_published",
+                ),
+            },
+        ),
+
+        (
+            "Relationships",
+            {
+                "fields": (
+                    "related_services",
+                    "related_locations",
+                    "related_keywords",
+                ),
+                "description": (
+                    "Select related services, locations and keywords "
+                    "for automatic internal linking."
+                ),
+            },
+        ),
+
+        (
+            "SEO",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "meta_title",
+                    "meta_description",
+                    "focus_keywords",
+                    "canonical_url",
+                ),
+            },
+        ),
+
+        (
+            "Open Graph",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "og_title",
+                    "og_description",
+                    "og_image",
+                ),
+            },
+        ),
+
+        (
+            "System Information",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "created_at",
+                    "updated_at",
+                ),
+            },
+        ),
     )

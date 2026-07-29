@@ -1,54 +1,201 @@
+# D:\digitaizecraft\backend\locations\views.py
+
 """
-Function-Based Views for Locations REST API endpoints.
+Location API Views.
+
+Provides:
+- Active location listing
+- Featured location filtering
+- Single location detail retrieval
+- Redis caching support
+
+Endpoints:
+GET /api/locations/
+GET /api/locations/<slug>/
 """
+
 
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404
-from rest_framework.decorators import api_view, permission_classes
+
+
+from rest_framework import status
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+)
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework import status
+
 
 from .models import Location
-from .serializers import LocationSerializer
+from .serializers import (
+    LocationListSerializer,
+    LocationDetailSerializer,
+)
 
-CACHE_TTL = 60 * 30  # 30 Minutes Redis Cache TTL
 
 
-@api_view(['GET'])
+CACHE_TTL = 60 * 30  # 30 minutes
+
+
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def location_list_view(request):
     """
-    Retrieve list of active geographic locations.
+    Returns active locations.
 
-    HTTP GET /api/v1/locations/
+    Query params:
+        ?featured=true
+
+    Example:
+        /api/locations/?featured=true
     """
-    cache_key = "locations_active_list"
+
+    featured_only = (
+        request.GET.get("featured", "")
+        .lower()
+        in ["true", "1"]
+    )
+
+
+    cache_key = (
+        "locations_featured"
+        if featured_only
+        else "locations_all"
+    )
+
+
     cached_data = cache.get(cache_key)
+
+
     if cached_data:
-        return Response({"success": True, "cached": True, "data": cached_data})
 
-    locations = Location.objects.filter(is_active=True)
-    serializer = LocationSerializer(locations, many=True)
-    serialized_data = serializer.data
-
-    cache.set(cache_key, serialized_data, CACHE_TTL)
-
-    return Response({
-        "success": True,
-        "count": len(serialized_data),
-        "data": serialized_data
-    }, status=status.HTTP_200_OK)
+        return Response(
+            {
+                "success": True,
+                "cached": True,
+                "count": len(cached_data),
+                "data": cached_data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
-@api_view(['GET'])
+
+    queryset = (
+        Location.objects
+        .filter(is_active=True)
+        .order_by(
+            "display_order",
+            "country",
+            "state",
+            "city",
+        )
+    )
+
+
+    if featured_only:
+        queryset = queryset.filter(
+            is_featured=True
+        )
+
+
+
+    serializer = LocationListSerializer(
+        queryset,
+        many=True,
+    )
+
+
+    data = serializer.data
+
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL,
+    )
+
+
+    return Response(
+        {
+            "success": True,
+            "cached": False,
+            "count": len(data),
+            "data": data,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+
+
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def location_detail_view(request, slug):
     """
-    Retrieve single location details by slug.
+    Returns single location by slug.
 
-    HTTP GET /api/v1/locations/<slug>/
+    Example:
+        /api/locations/houston-texas/
     """
-    location = get_object_or_404(Location, slug=slug, is_active=True)
-    serializer = LocationSerializer(location)
-    return Response({"success": True, "data": serializer.data}, status=status.HTTP_200_OK)
+
+    cache_key = (
+        f"location_detail_{slug}"
+    )
+
+
+    cached_data = cache.get(
+        cache_key
+    )
+
+
+    if cached_data:
+
+        return Response(
+            {
+                "success": True,
+                "cached": True,
+                "data": cached_data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
+    location = get_object_or_404(
+        Location,
+        slug=slug,
+        is_active=True,
+    )
+
+
+
+    serializer = LocationDetailSerializer(
+        location
+    )
+
+
+    data = serializer.data
+
+
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL,
+    )
+
+
+
+    return Response(
+        {
+            "success": True,
+            "cached": False,
+            "data": data,
+        },
+        status=status.HTTP_200_OK,
+    )

@@ -1,63 +1,158 @@
+# D:\digitaizecraft\backend\pages\admin.py
 from django.contrib import admin
+
 from .models import PageContent
+
 
 @admin.register(PageContent)
 class PageContentAdmin(admin.ModelAdmin):
     """
-    Rich Django Admin suite for dynamic PageContent customization.
-    Supports autocomplete relationships, filters, and JSON component management.
+    Admin configuration for Page Content CMS.
     """
+
     list_display = (
-        'h1',
-        'page_type',
-        'slug',
-        'service',
-        'location',
-        'is_active',
-        'updated_at'
+        "h1",
+        "page_type",
+        "service",
+        "location",
+        "display_order",
+        "is_active",
+        "updated_at",
     )
+
+    list_display_links = (
+        "h1",
+    )
+
+    list_editable = (
+        "display_order",
+        "is_active",
+    )
+
     list_filter = (
-        'page_type',
-        'is_active',
-        'service',
-        'location',
-        'updated_at'
+        "page_type",
+        "service",
+        "location",
+        "is_active",
+        "created_at",
+        "updated_at",
     )
+
     search_fields = (
-        'h1',
-        'hero_subtitle',
-        'slug',
-        'focus_keywords'
+        "h1",
+        "slug",
+        "hero_subtitle",
+        "meta_title",
+        "meta_description",
+        "meta_keywords",
     )
-    prepopulated_fields = {'slug': ('h1',)}
-    autocomplete_fields = ['service', 'location']
-    list_editable = ('is_active',)
-    ordering = ('-updated_at',)
+
+    ordering = (
+        "display_order",
+        "-updated_at",
+    )
+
+    prepopulated_fields = {
+        "slug": ("h1",)
+    }
+
+    autocomplete_fields = (
+        "service",
+        "location",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+    save_on_top = True
+
+    list_per_page = 25
 
     fieldsets = (
-        ('Page Core Routing & Hierarchy', {
-            'fields': (
-                'page_type',
-                'service',
-                'location',
-                'slug',
-                'is_active'
-            )
-        }),
-        ('Hero Content', {
-            'fields': ('h1', 'hero_subtitle')
-        }),
-        ('Dynamic Component Engine (Sections JSON)', {
-            'fields': ('sections', 'related_links'),
-            'description': 'Construct visual layout by defining array of JSON component blocks (e.g. hero, pricing, process, faq, testimonials).'
-        }),
-        ('SEO Meta & Schema.org JSON-LD', {
-            'classes': ('collapse',),
-            'fields': (
-                'meta_title',
-                'meta_description',
-                'focus_keywords',
-                'schema_json'
-            )
-        }),
+
+        (
+            "Page Routing",
+            {
+                "fields": (
+                    "page_type",
+                    "service",
+                    "location",
+                    "slug",
+                    "display_order",
+                    "is_active",
+                ),
+            },
+        ),
+
+        (
+            "Hero Section",
+            {
+                "fields": (
+                    "h1",
+                    "hero_subtitle",
+                ),
+            },
+        ),
+
+        (
+            "Content Builder",
+            {
+                "fields": (
+                    "sections",
+                    "related_links",
+                ),
+                "description": (
+                    "JSON component builder. "
+                    "Example: Hero, Services, Process, FAQ, CTA."
+                ),
+            },
+        ),
+
+        (
+            "Schema",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "schema_json",
+                ),
+            },
+        ),
+
+        (
+            "SEO",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "meta_title",
+                    "meta_description",
+                    "meta_keywords",
+                    "canonical_url",
+                ),
+            },
+        ),
+
+        (
+            "Open Graph",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "og_title",
+                    "og_description",
+                    "og_image",
+                ),
+            },
+        ),
+
+        (
+            "System Information",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "created_at",
+                    "updated_at",
+                ),
+            },
+        ),
     )

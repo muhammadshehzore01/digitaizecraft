@@ -1,0 +1,211 @@
+# D:\digitaizecraft\docker-compose.yml
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL Database
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+
+    container_name: digitizecraft_postgres
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    env_file:
+      - ./backend/.env
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - digitizecraft_network
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # ---------------------------------------------------------------------------
+  # Redis Cache
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+
+    container_name: digitizecraft_redis
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    networks:
+      - digitizecraft_network
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # ---------------------------------------------------------------------------
+  # Django Backend
+  # ---------------------------------------------------------------------------
+  backend:
+
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: digitizecraft_backend
+
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+
+    env_file:
+      - ./backend/.env
+
+    depends_on:
+
+      db:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+
+    ports:
+      - "8000:8000"
+
+
+    volumes:
+
+      - static_volume:/app/staticfiles
+
+      - media_volume:/app/media
+
+
+    networks:
+      - digitizecraft_network
+
+
+    healthcheck:
+
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:8000/api/health/"
+        ]
+
+      interval: 30s
+
+      timeout: 5s
+
+      start_period: 20s
+
+      retries: 3
+
+
+
+  # ---------------------------------------------------------------------------
+  # Next.js Frontend
+  # ---------------------------------------------------------------------------
+  frontend:
+
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+
+    container_name: digitizecraft_frontend
+
+
+    restart: unless-stopped
+
+
+    security_opt:
+      - no-new-privileges:true
+
+
+    env_file:
+      - ./frontend/.env
+
+
+    depends_on:
+
+      backend:
+        condition: service_started
+
+
+    ports:
+
+      - "3000:3000"
+
+
+    networks:
+
+      - digitizecraft_network
+
+
+    healthcheck:
+
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:3000/"
+        ]
+
+      interval: 30s
+
+      timeout: 5s
+
+      start_period: 20s
+
+      retries: 3
+
+
+
+# ---------------------------------------------------------------------------
+# Persistent Storage
+# ---------------------------------------------------------------------------
+
+volumes:
+
+  postgres_data:
+
+  static_volume:
+
+  media_volume:
+
+
+
+# ---------------------------------------------------------------------------
+# Shared Docker Network
+# ---------------------------------------------------------------------------
+
+networks:
+
+  digitizecraft_network:
+
+    driver: bridge

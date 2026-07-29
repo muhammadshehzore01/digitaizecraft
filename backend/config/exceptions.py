@@ -1,35 +1,55 @@
+# D:\digitaizecraft\backend\config\exceptions.py
+
 """
 Custom Exception Handler for Django REST Framework.
-Standardizes error response structures across all endpoints.
+
+Provides a consistent JSON error response across all API endpoints.
 """
 
 from rest_framework.views import exception_handler
-from rest_framework.response import Response
-from rest_framework import status
+
 
 def custom_exception_handler(exc, context):
     """
-    Returns a unified error payload JSON structure:
+    Standard JSON error response format.
+
+    Example:
     {
         "success": false,
+        "status": 400,
         "error": {
             "type": "ValidationError",
-            "message": "Detailed error string",
-            "details": {...}
+            "message": "Validation Error",
+            "details": {
+                "email": [
+                    "This field is required."
+                ]
+            }
         }
     }
     """
+
     response = exception_handler(exc, context)
 
-    if response is not None:
-        custom_data = {
-            'success': False,
-            'error': {
-                'type': exc.__class__.__name__,
-                'message': str(exc),
-                'details': response.data
-            }
-        }
-        response.data = custom_data
+    # Let Django handle unexpected exceptions normally
+    if response is None:
+        return response
+
+    # Determine a clean error message
+    if isinstance(response.data, dict):
+        message = response.data.get("detail", "Validation Error")
+    else:
+        message = "Validation Error"
+
+    # Standardize response payload
+    response.data = {
+        "success": False,
+        "status": response.status_code,
+        "error": {
+            "type": exc.__class__.__name__,
+            "message": str(message),
+            "details": response.data,
+        },
+    }
 
     return response

@@ -1,8 +1,37 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
+# Backend
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+backend/**/__pycache__/
+backend/**/*.pyc
+
+backend/media/
+backend/staticfiles/
+
+backend/*.rar
+backend/*.zip
+
+# Frontend
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
 *.log
-.env*
-!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+{
+  "name": "DigitizeCraft - Professional Embroidery Digitizing & Vector Conversion",
+  "description": "Enterprise embroidery digitizing and vector conversion services for USA embroidery shops, clothing brands, and apparel manufacturers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

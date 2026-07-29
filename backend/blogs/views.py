@@ -1,72 +1,123 @@
+# D:\digitaizecraft\backend\blogs\views.py
+
 """
-Function-Based Views (FBVs) for Blog Articles API.
+Function-Based Views for Blog Articles API.
 """
 
 from django.core.cache import cache
 from django.shortcuts import get_object_or_404
+
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework import status
 
 from .models import BlogPost
-from .serializers import BlogPostSerializer
+from .serializers import BlogPostListSerializer, BlogPostDetailSerializer
 
-CACHE_TTL = 60 * 15  # 15 Minutes Cache
+CACHE_TTL = 60 * 15
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_list_view(request):
     """
-    List published blog posts. Supports search parameter 'q' and service filter 'service_slug'.
+    List published blog posts.
+    Supports ?q= and ?service_slug=
 
-    HTTP GET /api/v1/blogs/
+    GET /api/blogs/
     """
-    search_query = request.GET.get('q', '').strip()
-    service_slug = request.GET.get('service_slug', '').strip()
+
+    search_query = request.GET.get("q", "").strip()
+    service_slug = request.GET.get("service_slug", "").strip()
 
     cache_key = f"blogs_list_{search_query}_{service_slug}"
-    cached_data = cache.get(cache_key)
-    if cached_data:
-        return Response({"success": True, "cached": True, "data": cached_data})
 
-    queryset = BlogPost.objects.filter(is_published=True)
+    cached_data = cache.get(cache_key)
+
+    if cached_data:
+        return Response({
+            "success": True,
+            "cached": True,
+            "count": len(cached_data),
+            "data": cached_data,
+        })
+
+    queryset = BlogPost.objects.filter(
+        is_published=True
+    ).order_by(
+        "-published_at"
+    )
 
     if search_query:
-        queryset = queryset.filter(title__icontains=search_query)
+        queryset = queryset.filter(
+            title__icontains=search_query
+        )
+
     if service_slug:
-        queryset = queryset.filter(related_services__slug=service_slug)
+        queryset = queryset.filter(
+            related_services__slug=service_slug
+        ).distinct()
 
-    serializer = BlogPostSerializer(queryset, many=True)
-    serialized_data = serializer.data
+    serializer = BlogPostListSerializer(
+        queryset,
+        many=True
+    )
 
-    cache.set(cache_key, serialized_data, CACHE_TTL)
+    data = serializer.data
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL
+    )
 
     return Response({
         "success": True,
-        "count": len(serialized_data),
-        "data": serialized_data
+        "cached": False,
+        "count": len(data),
+        "data": data,
     }, status=status.HTTP_200_OK)
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_detail_view(request, slug):
     """
-    Retrieve single blog article by slug.
+    Retrieve single blog post by slug.
 
-    HTTP GET /api/v1/blogs/<slug>/
+    GET /api/blogs/<slug>/
     """
+
     cache_key = f"blog_detail_{slug}"
+
     cached_data = cache.get(cache_key)
+
     if cached_data:
-        return Response({"success": True, "cached": True, "data": cached_data})
+        return Response({
+            "success": True,
+            "cached": True,
+            "data": cached_data,
+        })
 
-    blog = get_object_or_404(BlogPost, slug=slug, is_published=True)
-    serializer = BlogPostSerializer(blog)
-    serialized_data = serializer.data
+    blog = get_object_or_404(
+        BlogPost,
+        slug=slug,
+        is_published=True
+    )
 
-    cache.set(cache_key, serialized_data, CACHE_TTL)
+    serializer = BlogPostDetailSerializer(blog)
 
-    return Response({"success": True, "data": serialized_data}, status=status.HTTP_200_OK)
+    data = serializer.data
+
+    cache.set(
+        cache_key,
+        data,
+        CACHE_TTL
+    )
+
+    return Response({
+        "success": True,
+        "cached": False,
+        "data": data,
+    }, status=status.HTTP_200_OK)

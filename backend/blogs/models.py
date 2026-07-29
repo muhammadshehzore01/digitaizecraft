@@ -1,84 +1,137 @@
+# D:\digitaizecraft\backend\blogs\models.py
 """
-BlogPost Model for content marketing, digitizing tutorials, and SEO topical authority.
-Supports M2M relationships to services, geographic locations, and target keyword suggestions.
+Blog Models.
+
+Content marketing engine for:
+
+- Embroidery Tutorials
+- Digitizing Guides
+- Vector Art Articles
+- Industry News
+- SEO Content Marketing
 """
 
 from django.db import models
 from django.utils import timezone
-from core.models import SEOBaseModel
 
-class BlogPost(SEOBaseModel):
+from core.models import (
+    SEOBaseModel,
+    SlugBaseModel,
+)
+
+
+class BlogPost(SEOBaseModel, SlugBaseModel):
     """
-    Article entity for tutorials, digitizing guides, embroidery machine setup guides, and industry news.
+    Blog Article.
     """
+
     title = models.CharField(
         max_length=255,
         unique=True,
-        verbose_name="Article Title",
-        help_text="Catchy title (e.g. 'How to Avoid Thread Breaks on 3D Puff Embroidery Digitizing')."
-    )
-    slug = models.SlugField(
-        max_length=255,
-        unique=True,
         db_index=True,
-        verbose_name="URL Slug",
-        help_text="Unique slug for article path."
     )
-    excerpt = models.TextField(
-        verbose_name="Short Summary",
-        help_text="Brief intro paragraph displayed on blog list cards."
-    )
-    content = models.TextField(
-        verbose_name="Article Markdown / HTML Body Content",
-        help_text="Full blog post body text."
-    )
-    featured_image = models.CharField(
-        max_length=500,
+
+    excerpt = models.TextField()
+
+    content = models.TextField()
+
+    featured_image = models.ImageField(
+        upload_to="blogs/",
         blank=True,
-        default="https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?auto=format&fit=crop&w=1200&q=80",
-        verbose_name="Featured Image URL",
-        help_text="Header image URL or path."
+        null=True,
+        verbose_name="Featured Image",
     )
+
     author = models.CharField(
         max_length=100,
         default="Master Digitizer Studio Team",
-        verbose_name="Author Name"
     )
+
     published_at = models.DateTimeField(
         default=timezone.now,
         db_index=True,
-        verbose_name="Publish Date & Time"
     )
+
+    reading_time = models.PositiveSmallIntegerField(
+        default=5,
+        help_text="Estimated reading time in minutes.",
+    )
+
+    views = models.PositiveIntegerField(
+        default=0,
+    )
+
+    tags = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Blog tags.",
+    )
+
+    display_order = models.PositiveIntegerField(
+        default=0,
+        db_index=True,
+    )
+
+    is_featured = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
+
     is_published = models.BooleanField(
         default=True,
         db_index=True,
-        verbose_name="Is Published?"
     )
 
-    # Many-to-Many Relationships for Semantic Cross-Linking
     related_services = models.ManyToManyField(
-        'services.Service',
+        "services.Service",
         blank=True,
-        related_name='blog_posts',
-        verbose_name="Related Services"
+        related_name="blogs",
     )
+
     related_locations = models.ManyToManyField(
-        'locations.Location',
+        "locations.Location",
         blank=True,
-        related_name='blog_posts',
-        verbose_name="Related Locations"
+        related_name="blogs",
     )
+
     related_keywords = models.ManyToManyField(
-        'core.KeywordSuggestion',
+        "core.KeywordSuggestion",
         blank=True,
-        related_name='blog_posts',
-        verbose_name="Target Keywords"
+        related_name="blogs",
     )
 
     class Meta:
         verbose_name = "Blog Article"
         verbose_name_plural = "Blog Articles"
-        ordering = ['-published_at']
+
+        ordering = [
+            "display_order",
+            "-published_at",
+        ]
+
+        indexes = [
+            models.Index(fields=["slug"]),
+            models.Index(fields=["published_at"]),
+            models.Index(fields=["is_published"]),
+            models.Index(fields=["is_featured"]),
+            models.Index(fields=["views"]),
+        ]
+
+    def save(self, *args, **kwargs):
+
+        if not self.meta_title:
+            self.meta_title = self.title
+
+        if not self.og_title:
+            self.og_title = self.meta_title
+
+        if not self.meta_description:
+            self.meta_description = self.excerpt[:160]
+
+        if not self.og_description:
+            self.og_description = self.meta_description
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title

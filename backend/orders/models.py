@@ -1,121 +1,175 @@
+# D:\digitaizecraft\backend\orders\models.py
 """
-Order Model for Embroidery Digitizing Quote Submissions and Order Tracking.
+Order Models.
+
+Customer order management for embroidery digitizing
+and vector conversion services.
 """
 
 import uuid
+
 from django.db import models
+from django.utils import timezone
+
 from core.models import TimeStampedModel
 
+
 ORDER_STATUS_CHOICES = (
-    ('pending', 'Pending Evaluation & Quote'),
-    ('in_progress', 'Digitizing In Progress'),
-    ('quality_check', 'Wilcom Quality Simulation Check'),
-    ('completed', 'Digitizing Complete - Ready for Download'),
-    ('delivered', 'Delivered to Customer'),
-    ('cancelled', 'Cancelled'),
+    ("pending", "Pending"),
+    ("quoted", "Quoted"),
+    ("paid", "Paid"),
+    ("in_progress", "In Progress"),
+    ("quality_check", "Quality Check"),
+    ("completed", "Completed"),
+    ("delivered", "Delivered"),
+    ("cancelled", "Cancelled"),
 )
 
+
 PLACEMENT_CHOICES = (
-    ('left_chest', 'Left Chest Logo (4" max)'),
-    ('jacket_back', 'Jacket Back Large Design (10"-14")'),
-    ('cap_front', 'Cap / Hat Front (2.25" max height)'),
-    ('cap_side', 'Cap / Hat Side or Back'),
-    ('sleeve', 'Sleeve Logo'),
-    ('visor', 'Visor Design'),
-    ('patch', 'Embroidered Patch Outline'),
-    ('vector_redraw', 'Vector Art Redraw Only'),
+    ("left_chest", "Left Chest"),
+    ("jacket_back", "Jacket Back"),
+    ("cap_front", "Cap Front"),
+    ("cap_side", "Cap Side"),
+    ("sleeve", "Sleeve"),
+    ("visor", "Visor"),
+    ("patch", "Patch"),
+    ("vector_redraw", "Vector Redraw"),
 )
+
 
 class Order(TimeStampedModel):
     """
-    Represents an embroidery digitizing design order or vector art request submitted by customer.
+    Customer Order.
     """
+
     order_number = models.CharField(
         max_length=50,
         unique=True,
         db_index=True,
-        verbose_name="Order Reference #",
-        help_text="Unique tracking code (e.g., 'EMB-2026-8941')."
+        editable=False,
     )
+
+    reference = models.UUIDField(
+        default=uuid.uuid4,
+        editable=False,
+        unique=True,
+    )
+
     customer_name = models.CharField(
         max_length=150,
-        verbose_name="Customer Full Name"
     )
+
     customer_email = models.EmailField(
-        verbose_name="Customer Email Address",
-        db_index=True
+        db_index=True,
     )
+
     phone = models.CharField(
         max_length=30,
         blank=True,
-        default="",
-        verbose_name="Phone Number"
+        db_index=True,
     )
+
     service = models.ForeignKey(
-        'services.Service',
+        "services.Service",
         on_delete=models.SET_NULL,
         null=True,
-        related_name='orders',
-        verbose_name="Requested Service"
+        related_name="orders",
     )
+
     placement = models.CharField(
         max_length=50,
         choices=PLACEMENT_CHOICES,
-        default='left_chest',
-        verbose_name="Design Placement"
+        default="left_chest",
     )
-    estimated_stitch_count = models.PositiveIntegerField(
-        default=8000,
-        verbose_name="Stitch Count Estimate",
-        help_text="Estimated total stitch count (e.g. 8,500 stitches)."
-    )
-    turnaround_hours = models.PositiveSmallIntegerField(
-        default=12,
-        choices=((2, '2 Hours Super Rush'), (4, '4 Hours Rush'), (12, '12 Hours Standard'), (24, '24 Hours Relaxed')),
-        verbose_name="Turnaround Speed (Hours)"
-    )
-    format_requested = models.CharField(
-        max_length=100,
-        default="DST, PES, EMB",
-        verbose_name="Required File Formats",
-        help_text="Comma-separated machine formats (e.g., 'DST, PES, EMB, CND, EXP')."
-    )
-    design_file_url = models.CharField(
-        max_length=500,
+
+    artwork = models.FileField(
+        upload_to="orders/artwork/",
         blank=True,
-        default="",
-        verbose_name="Artwork File URL/Path",
-        help_text="URL to uploaded customer artwork (JPG, PNG, PDF, AI, PSD)."
+        null=True,
     )
+
+    estimated_stitch_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    turnaround_hours = models.PositiveSmallIntegerField(
+        choices=(
+            (2, "2 Hours"),
+            (4, "4 Hours"),
+            (12, "12 Hours"),
+            (24, "24 Hours"),
+        ),
+        default=12,
+    )
+
+    requested_formats = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Example: ["DST","PES","EMB"]',
+    )
+
     notes = models.TextField(
         blank=True,
-        default="",
-        verbose_name="Customer Notes & Fabric Specifications",
-        help_text="Fabric type details (e.g., 'Heavy pique polo', 'Fleece hoodie', 'Structured cap')."
     )
+
+    admin_notes = models.TextField(
+        blank=True,
+    )
+
+    estimated_delivery = models.DateTimeField(
+        blank=True,
+        null=True,
+    )
+
     status = models.CharField(
         max_length=30,
         choices=ORDER_STATUS_CHOICES,
-        default='pending',
+        default="pending",
         db_index=True,
-        verbose_name="Order Workflow Status"
     )
+
     price_quoted = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        default=15.00,
-        verbose_name="Quoted Price ($ USD)"
+        default=0,
+    )
+
+    is_paid = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
+
+    is_rush = models.BooleanField(
+        default=False,
+        db_index=True,
     )
 
     class Meta:
-        verbose_name = "Digitizing Order"
-        verbose_name_plural = "Digitizing Orders"
-        ordering = ['-created_at']
+        verbose_name = "Order"
+        verbose_name_plural = "Orders"
 
-    def __str__(self):
-        return f"{self.order_number} - {self.customer_name} ({self.get_status_display()})"
+        ordering = [
+            "-created_at",
+        ]
+
+        indexes = [
+            models.Index(fields=["order_number"]),
+            models.Index(fields=["customer_email"]),
+            models.Index(fields=["status"]),
+            models.Index(fields=["created_at"]),
+        ]
 
     def save(self, *args, **kwargs):
+
         if not self.order_number:
-            self.order_number = f"EMB-{timezone.now().strftime('%Y%m')}-{uuid.uuid4().hex[:6].upper()}"
+            self.order_number = (
+                f"EMB-"
+                f"{timezone.now().strftime('%Y%m')}-"
+                f"{uuid.uuid4().hex[:6].upper()}"
+            )
+
         super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.order_number} - {self.customer_name}"

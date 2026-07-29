@@ -31,7 +31,6 @@ class Command(BaseCommand):
                 "popular_types": ["Left Chest Logo", "Pocket Logo", "Sleeve Emblem", "Hat Crest"],
                 "meta_title": "Custom Logo Embroidery Digitizing Service | $10 Flat Rate",
                 "meta_description": "Professional custom logo embroidery digitizing for apparel decorators. DST, PES, EMB format delivery within 2-4 hours.",
-                "focus_keywords": "embroidery digitizing, logo digitizing, dst file converter, left chest logo digitizing"
             },
             {
                 "name": "3D Foam Puff Embroidery Digitizing",
@@ -43,7 +42,6 @@ class Command(BaseCommand):
                 "popular_types": ["3D Snapback Cap Logo", "Puff Lettering", "3D Jacket Emblem"],
                 "meta_title": "3D Puff Embroidery Digitizing Service | Express Cap Digitizing",
                 "meta_description": "Expert 3D foam puff embroidery digitizing for snapback hats and outerwear. Perfectly capped density paths for zero foam perforation.",
-                "focus_keywords": "3d puff digitizing, 3d foam hat digitizing, cap embroidery file, snapback logo digitizing"
             },
             {
                 "name": "Jacket Back Embroidery Digitizing",
@@ -55,7 +53,6 @@ class Command(BaseCommand):
                 "popular_types": ["Biker Club Colors", "Varsity Jacket Crest", "Corporate Workwear Back"],
                 "meta_title": "Jacket Back Embroidery Digitizing | Large Scale Design Service",
                 "meta_description": "Master jacket back digitizing for varsity jackets, leather vests, and coats. High stitch count capacity with anti-puckering underlay.",
-                "focus_keywords": "jacket back digitizing, large embroidery digitizing, biker vest logo digitizing"
             },
             {
                 "name": "Vector Art Conversion & Redraw",
@@ -67,7 +64,6 @@ class Command(BaseCommand):
                 "popular_types": ["Screen Printing Vector", "Signage Vector", "Laser Engraving Vector"],
                 "meta_title": "Vector Art Conversion & Redraw Service | High Res AI, EPS, SVG",
                 "meta_description": "Convert raster images into vector AI, EPS, SVG files. Manual hand-traced precision for crisp screen printing and vinyl graphics.",
-                "focus_keywords": "vector art conversion, redraw logo, raster to vector, screen printing vector file"
             }
         ]
 
@@ -115,7 +111,6 @@ class Command(BaseCommand):
                 hero_subtitle='Next-generation digitized embroidery files (DST, PES, EMB) and vector redraws crafted with Wilcom precision. Guaranteed 2-4 hour express turnaround for apparel decorators nationwide.',
                 meta_title='Embroidery Digitizing Service & Vector Design Studio | Express Delivery',
                 meta_description='Top rated custom embroidery digitizing and vector conversion service. DST, PES, EMB formats starting at $10. 2-4 hour rush delivery available.',
-                focus_keywords='embroidery digitizing, vector art redraw, dst file, 3d puff digitizing, cap digitizing',
                 sections=[
                     {
                         "type": "hero",
@@ -144,7 +139,7 @@ class Command(BaseCommand):
                 "before_image": "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=800&q=80",
                 "after_image": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80",
                 "stitch_count": 11200,
-                "format_types": "DST, PES, EMB, CND",
+                "file_formats": ["DST", "PES", "EMB", "CND"],
                 "description": "Digitized for 3mm EVA foam on Yupoong Flexfit snapback. Used 45-degree satin angle with capped ends to prevent foam cut-through.",
                 "is_featured": True
             },
@@ -156,7 +151,7 @@ class Command(BaseCommand):
                 "before_image": "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
                 "after_image": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80",
                 "stitch_count": 48500,
-                "format_types": "DST, EMB, PES",
+                "file_formats": ["DST", "EMB", "PES"],
                 "description": "Massive 14-inch jacket back design digitized for heavy leather vests. Enhanced Tatami fill density with cross-hatch underlay.",
                 "is_featured": True
             }
@@ -176,7 +171,6 @@ class Command(BaseCommand):
                 author="Master Digitizer Studio Team",
                 meta_title="Mastering 3D Puff Embroidery Digitizing Guide | Pro Tips",
                 meta_description="Comprehensive guide to 3D puff cap digitizing. Learn stitch density settings, capped ends, and Wilcom settings.",
-                focus_keywords="3d puff digitizing guide, cap embroidery density, wilcom 3d foam settings"
             )
             if services_dict.get("3d-foam-puff-digitizing"):
                 post.related_services.add(services_dict["3d-foam-puff-digitizing"])
@@ -192,7 +186,7 @@ class Command(BaseCommand):
                 placement='left_chest',
                 estimated_stitch_count=8500,
                 turnaround_hours=2,
-                format_requested='DST, PES, EMB',
+                requested_formats=["DST", "PES", "EMB"],
                 notes='Pique knit polo shirts. Please use underlay to prevent sinking into fabric texture.',
                 status='completed',
                 price_quoted=18.50

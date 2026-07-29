@@ -1,0 +1,22 @@
+# D:\digitaizecraft\backend\docker-compose.prod.yml
+version: "3.9"
+
+services:
+  backend:
+    env_file:
+      - ./backend/.env.production
+
+    restart: unless-stopped
+
+  frontend:
+    env_file:
+      - ./frontend/.env.production
+
+    restart: unless-stopped
+
+  db:
+    env_file:
+      - ./backend/.env.production
+
+  redis:
+    restart: unless-stopped
