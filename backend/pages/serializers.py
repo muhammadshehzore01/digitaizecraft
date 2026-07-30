@@ -83,7 +83,7 @@ class PageContentDetailSerializer(serializers.ModelSerializer):
             "is_active",
             "meta_title",
             "meta_description",
-            "focus_keywords",
+            "meta_description",
             "canonical_url",
             "og_title",
             "og_description",

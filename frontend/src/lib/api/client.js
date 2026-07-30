@@ -1,29 +1,24 @@
 // D:\digitaizecraft\frontend\src\lib\api\client.js
+
 /**
  * Centralized API Client for Django REST API Integration
  */
 
 import { API_BASE_URL } from "./config";
 
-
 export async function apiFetch(endpoint, options = {}) {
-
   const {
-    revalidate = 3600,
     headers = {},
     ...rest
   } = options;
 
-
   try {
-
     const url = endpoint.startsWith("http")
       ? endpoint
       : `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
 
     const res = await fetch(url, {
-
       ...rest,
 
       headers: {
@@ -32,22 +27,16 @@ export async function apiFetch(endpoint, options = {}) {
         ...headers,
       },
 
+      // Always fresh backend data
+      cache: "no-store",
 
       next: {
-        revalidate,
+        revalidate: 0,
       },
-
-
-      cache: revalidate === 0
-        ? "no-store"
-        : "force-cache",
-
     });
 
 
-
     if (!res.ok) {
-
       console.warn(
         `[API Warning] ${res.status} ${res.statusText} ${url}`
       );
@@ -56,15 +45,12 @@ export async function apiFetch(endpoint, options = {}) {
     }
 
 
-
     if (res.status === 204) {
       return null;
     }
 
 
-
     const json = await res.json();
-
 
 
     console.log(
@@ -74,61 +60,37 @@ export async function apiFetch(endpoint, options = {}) {
     );
 
 
-
-    /*
-      Django custom response:
-
-      {
-        success:true,
-        data:{}
-      }
-
-      return only data object
-    */
-
+    // Django custom response
     if (
       json &&
       json.success === true &&
       json.data !== undefined
     ) {
-
       return json.data;
-
     }
 
 
-
-    /*
-      DRF pagination
-    */
-
+    // DRF pagination
     if (
       json &&
       Array.isArray(json.results)
     ) {
-
       return json.results;
-
     }
-
 
 
     return json;
 
 
-  } catch(error) {
-
+  } catch (error) {
 
     console.error(
       `[API Error] ${endpoint}`,
       error
     );
 
-
     return null;
-
   }
-
 }
 
 

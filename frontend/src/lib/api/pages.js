@@ -27,10 +27,6 @@ export async function getHomePageData() {
 
 
 export async function getIndustryBySlug(slug) {
-  // Industry pages are stored as normal PageContent records.
-  // Example:
-  // GET /api/pages/embroidery-shops/
-
   const response = await apiFetch(`/pages/${slug}/`);
 
   if (!response) return null;
@@ -48,3 +44,13 @@ export async function getLocationServicePage(locationSlug, serviceSlug) {
 
   return response.data || response;
 }
+
+export async function getIndustries() {
+  const response = await apiFetch("/pages/?type=industry");
+
+  if (!response) return [];
+
+  return response.data || [];
+}
+
+

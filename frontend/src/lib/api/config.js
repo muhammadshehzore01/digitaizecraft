@@ -1,5 +1,3 @@
-// D:\digitaizecraft\frontend\src\lib\api\config.js
-
 const isServer = typeof window === "undefined";
 
 /**
@@ -10,11 +8,9 @@ const INTERNAL_API_URL =
   process.env.INTERNAL_API_URL ||
   "http://backend:8000/api";
 
-
 const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:8000/api";
-
 
 const PUBLIC_MEDIA_URL =
   process.env.NEXT_PUBLIC_MEDIA_URL ||
@@ -26,7 +22,8 @@ export const API_BASE_URL = isServer
   : PUBLIC_API_URL;
 
 
-export const MEDIA_BASE_URL = PUBLIC_MEDIA_URL;
+export const MEDIA_BASE_URL =
+  PUBLIC_MEDIA_URL;
 
 
 export const API_TIMEOUT = 15000;

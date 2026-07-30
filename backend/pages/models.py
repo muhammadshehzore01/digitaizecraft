@@ -27,6 +27,7 @@ PAGE_TYPE_CHOICES = (
     ("service", "Service"),
     ("location", "Location"),
     ("location_service", "Location + Service"),
+    ("industry", "Industry"),
     ("pricing", "Pricing"),
     ("portfolio", "Portfolio"),
     ("blog", "Blog Listing"),

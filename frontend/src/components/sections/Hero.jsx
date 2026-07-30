@@ -77,10 +77,10 @@ export function Hero({ onOpenQuote }) {
                 <Sparkles className="w-4 h-4 text-blue-400" /> Slide to compare raw vector vs. digitized stitch preview:
               </div>
               <BeforeAfterSlider 
-                beforeImage="https://images.unsplash.com/photo-1572375992501-4b0892d50c69?auto=format&fit=crop&w=800&q=80"
-                afterImage="https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=800&q=80"
+                beforeImage="/slider/1SliderImage1st.webp"
+                afterImage="/slider/2SliderImage2nd.webp"
                 beforeLabel="Raw Vector Artwork"
-                afterLabel="3D Puff Digitized Stitching"
+                afterLabel="Digitized Stitching Preview"
               />
             </div>
           </div>

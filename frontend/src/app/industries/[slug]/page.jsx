@@ -1,4 +1,5 @@
-﻿"use client";
+﻿// D:\digitaizecraft\frontend\src\app\industries\[slug]\page.jsx
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import Metadata from '../../../seo/Metadata';
@@ -28,6 +29,12 @@ export function IndustryPage({ slug = 'embroidery-shops', onOpenQuote, onNavigat
   }, [slug]);
 
   if (!industry) return <div className="py-20 text-center text-slate-500">Loading industry insights...</div>;
+
+  const problems =
+    industry?.sections?.find(section => section.type === "problems")?.items || [];
+
+  const solutions =
+    industry?.sections?.find(section => section.type === "solutions")?.items || [];
 
   const breadcrumbs = [
     { name: "Home", url: "/" },
@@ -75,7 +82,7 @@ export function IndustryPage({ slug = 'embroidery-shops', onOpenQuote, onNavigat
                 Industry Challenges You Face
               </h2>
               <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
-                {industry.problems && industry.problems.map((p, idx) => (
+                {problems.map((p, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <span className="text-rose-500 font-bold">•</span>
                     <span>{p}</span>
@@ -90,7 +97,7 @@ export function IndustryPage({ slug = 'embroidery-shops', onOpenQuote, onNavigat
                 How DigitizeCraft Solves It
               </h2>
               <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
-                {industry.solutions && industry.solutions.map((s, idx) => (
+                {solutions.map((s, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{s}</span>
@@ -111,3 +118,4 @@ export function IndustryPage({ slug = 'embroidery-shops', onOpenQuote, onNavigat
 }
 
 export default IndustryPage;
+
